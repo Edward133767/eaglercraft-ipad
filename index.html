@@ -1117,6 +1117,7 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
   #eagler-touch-ui #attack { right:30px; bottom:122px; }
   #eagler-touch-ui #use { right:104px; bottom:122px; }
   #eagler-touch-ui #inventory { right:30px; top:18px; border-radius:14px; padding:0 14px; min-height:42px; }
+  #eagler-touch-ui #pause { right:150px; top:18px; border-radius:14px; padding:0 14px; min-height:42px; }
   #eagler-touch-ui #hide-controls { right:18px; top:68px; border-radius:14px; padding:0 12px; min-height:34px; font-size:11px; }
   #eagler-touch-ui #hint { position:absolute; left:50%; bottom:10px; transform:translateX(-50%);
     color:white; font-size:10px; background:rgba(0,0,0,.4); padding:4px 8px; border-radius:8px;
@@ -1143,6 +1144,7 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
       '<button id="attack" class="action" type="button">HIT</button>' +
       '<button id="use" class="action" type="button">USE</button>' +
       '<button id="inventory" class="action" type="button">INVENTORY</button>' +
+      '<button id="pause" class="action" type="button">⏸ PAUSE</button>' +
       '<button id="hide-controls" class="action" type="button">HIDE</button>' +
       '<div id="hint">Left joystick: move · Drag right side: look</div>';
     document.body.appendChild(ui);
@@ -1157,7 +1159,8 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
       return document;
     }
     function key(code, down) {
-      var map = { KeyW:"w", KeyA:"a", KeyS:"s", KeyD:"d", Space:" ", ShiftLeft:"Shift", KeyE:"e" };
+      var map = { KeyW:"w", KeyA:"a", KeyS:"s", KeyD:"d", Space:" ", ShiftLeft:"Shift", KeyE:"e", Escape:"Escape" };
+      var keyCodes = { Space:32, ShiftLeft:16, KeyW:87, KeyA:65, KeyS:83, KeyD:68, KeyE:69, Escape:27 };
       var target = gameTarget(), keyName = map[code] || code;
       var ev;
       try {
@@ -1167,7 +1170,7 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
         });
       } catch (_) { return; }
       try {
-        Object.defineProperty(ev, "keyCode", { get:function(){ return code === "Space" ? 32 : code === "ShiftLeft" ? 16 : code.charCodeAt(code.length-1); } });
+        Object.defineProperty(ev, "keyCode", { get:function(){ return keyCodes[code] || 0; } });
         Object.defineProperty(ev, "which", { get:function(){ return ev.keyCode; } });
       } catch (_) {}
       target.dispatchEvent(ev);
@@ -1263,6 +1266,7 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
     bindKeyButton("jump","Space");
     bindKeyButton("sneak","ShiftLeft");
     bindKeyButton("inventory","KeyE");
+    bindKeyButton("pause","Escape");
 
     function bindMouseButton(id, button) {
       var b=document.getElementById(id);
