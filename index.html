@@ -1095,7 +1095,7 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
   #eagler-touch-ui { display:none; position:fixed; inset:0; z-index:2147483000;
     pointer-events:none; font-family:system-ui,-apple-system,sans-serif;
     user-select:none; -webkit-user-select:none; touch-action:none; }
-  @media (pointer:coarse) {
+  @media (pointer:coarse), (hover:none) {
     #eagler-touch-ui { display:block; }
   }
   #eagler-touch-ui * { box-sizing:border-box; touch-action:none; }
@@ -1116,8 +1116,14 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
   #eagler-touch-ui #sneak { right:104px; bottom:max(28px,env(safe-area-inset-bottom)); }
   #eagler-touch-ui #attack { right:30px; bottom:122px; }
   #eagler-touch-ui #use { right:104px; bottom:122px; }
-  #eagler-touch-ui #inventory { right:30px; top:18px; border-radius:14px; padding:0 14px; min-height:42px; }
-  #eagler-touch-ui #pause { right:150px; top:18px; border-radius:14px; padding:0 14px; min-height:42px; }
+  #eagler-touch-ui #menu { right:18px; top:16px; width:48px; height:44px; min-width:48px; min-height:44px; border-radius:13px; font-size:25px; }
+  #eagler-touch-ui #pause { right:76px; top:16px; border-radius:13px; padding:0 12px; min-height:44px; }
+  #eagler-touch-ui .menu-panel { display:none; position:absolute; right:16px; top:68px; width:158px;
+    padding:8px; gap:7px; flex-direction:column; border:1px solid rgba(255,255,255,.7);
+    border-radius:14px; background:rgba(15,19,25,.88); pointer-events:auto; }
+  #eagler-touch-ui .menu-panel.open { display:flex; }
+  #eagler-touch-ui .menu-panel .action { position:relative; inset:auto; width:100%; min-width:0; min-height:42px;
+    border-radius:10px; font-size:13px; }
   #eagler-touch-ui #hide-controls { right:18px; top:68px; border-radius:14px; padding:0 12px; min-height:34px; font-size:11px; }
   #eagler-touch-ui #hint { position:absolute; left:50%; bottom:10px; transform:translateX(-50%);
     color:white; font-size:10px; background:rgba(0,0,0,.4); padding:4px 8px; border-radius:8px;
@@ -1136,6 +1142,9 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
     if (document.getElementById("eagler-touch-ui")) return;
     var ui = document.createElement("div");
     ui.id = "eagler-touch-ui";
+    var touchDevice = (navigator.maxTouchPoints && navigator.maxTouchPoints > 1) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    if (touchDevice) ui.style.display = "block";
     ui.innerHTML =
       '<div id="look-zone" aria-label="Drag to look around"></div>' +
       '<div id="move-base" class="pad" aria-label="Movement joystick"><div id="move-stick" class="pad"></div></div>' +
@@ -1143,10 +1152,16 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
       '<button id="sneak" class="action" type="button">SNEAK</button>' +
       '<button id="attack" class="action" type="button">HIT</button>' +
       '<button id="use" class="action" type="button">USE</button>' +
-      '<button id="inventory" class="action" type="button">INVENTORY</button>' +
-      '<button id="pause" class="action" type="button">⏸ PAUSE</button>' +
+      '<button id="pause" class="action" type="button">⏸</button>' +
+      '<button id="menu" class="action" type="button" aria-label="More controls">⋮</button>' +
+      '<div id="menu-panel" class="menu-panel" aria-label="Extra controls">' +
+        '<button id="inventory" class="action" type="button">INVENTORY</button>' +
+        '<button id="chat" class="action" type="button">CHAT</button>' +
+        '<button id="f5" class="action" type="button">F5 · VIEW</button>' +
+        '<button id="f3" class="action" type="button">F3 · DEBUG</button>' +
+      '</div>' +
       '<button id="hide-controls" class="action" type="button">HIDE</button>' +
-      '<div id="hint">Left joystick: move · Drag right side: look</div>';
+      '<div id="hint">Left joystick: move · Drag right side: look · Double-tap jump to fly</div>';
     document.body.appendChild(ui);
 
     function gameTarget() {
@@ -1159,8 +1174,8 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
       return document;
     }
     function key(code, down) {
-      var map = { KeyW:"w", KeyA:"a", KeyS:"s", KeyD:"d", Space:" ", ShiftLeft:"Shift", KeyE:"e", Escape:"Escape" };
-      var keyCodes = { Space:32, ShiftLeft:16, KeyW:87, KeyA:65, KeyS:83, KeyD:68, KeyE:69, Escape:27 };
+      var map = { KeyW:"w", KeyA:"a", KeyS:"s", KeyD:"d", Space:" ", ShiftLeft:"Shift", KeyE:"e", KeyT:"t", Escape:"Escape", F5:"F5", F3:"F3" };
+      var keyCodes = { Space:32, ShiftLeft:16, KeyW:87, KeyA:65, KeyS:83, KeyD:68, KeyE:69, KeyT:84, Escape:27, F5:116, F3:114 };
       var target = gameTarget(), keyName = map[code] || code;
       var ev;
       try {
@@ -1266,7 +1281,17 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
     bindKeyButton("jump","Space");
     bindKeyButton("sneak","ShiftLeft");
     bindKeyButton("inventory","KeyE");
+    bindKeyButton("chat","KeyT");
+    bindKeyButton("f5","F5");
+    bindKeyButton("f3","F3");
     bindKeyButton("pause","Escape");
+
+    var menuButton = document.getElementById("menu");
+    var menuPanel = document.getElementById("menu-panel");
+    menuButton.addEventListener("pointerdown", function(e) {
+      e.preventDefault(); e.stopPropagation();
+      menuPanel.classList.toggle("open");
+    });
 
     function bindMouseButton(id, button) {
       var b=document.getElementById(id);
